@@ -48,7 +48,16 @@ describe("notes API", () => {
       const response = await request(app, "/health");
 
       expect(response.status).toBe(200);
+      expect(response.headers.get("content-type")).toContain("application/json");
+      expect(response.headers.get("x-cache")).toBeNull();
       expect(await response.json()).toEqual({ status: "ok" });
+    });
+
+    test("rejects unsupported methods", async () => {
+      const response = await request(app, "/health", { method: "POST" });
+
+      expect(response.status).toBe(405);
+      expect(response.headers.get("allow")).toContain("GET");
     });
 
     test("handles CORS preflight requests", async () => {
