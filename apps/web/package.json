@@ -5,11 +5,14 @@
   "type": "module",
   "module": "src/index.ts",
   "scripts": {
-    "build": "bun build ./src/index.ts --outdir ./dist --target bun",
+    "build": "bun run build:client && bun build ./src/index.ts --outdir ./dist --target bun",
+    "build:client": "bun build ./src/client/main.ts --outdir ./dist/client --target browser --minify",
+    "dev": "bun run build:client && bun --watch ./src/index.ts",
     "start": "bun run ./src/index.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@repo/api": "workspace:*",
     "@repo/shared-utils": "workspace:*"
   },
   "devDependencies": {
