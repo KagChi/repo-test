@@ -32,6 +32,16 @@ export function resolveDbPath(): string {
   return configured !== undefined && configured.length > 0 ? configured : DEFAULT_DB_PATH;
 }
 
+/** Returns the cache key under which the full list of notes is stored. */
+export function getNotesListCacheKey(): string {
+  return "notes:list";
+}
+
+/** Returns the cache key under which the note with the given `id` is stored. */
+export function getNoteCacheKey(id: string): string {
+  return `notes:item:${id}`;
+}
+
 /**
  * SQLite-backed persistence for notes.
  *
