@@ -68,6 +68,20 @@ export class NotesStore {
     return rows.map(toNote);
   }
 
+  /** Returns the total number of notes and the highest note id (or `null`). */
+  stats(): { total: number; latestId: string | null } {
+    const row = this.db
+      .query<{ total: number; latestId: string | null }, []>(
+        "SELECT COUNT(*) AS total, MAX(id) AS latestId FROM notes",
+      )
+      .get();
+
+    return {
+      total: row?.total ?? 0,
+      latestId: row?.latestId ?? null,
+    };
+  }
+
   /** Returns a single note or `undefined` when it does not exist. */
   get(id: string): Note | undefined {
     const row = this.db
