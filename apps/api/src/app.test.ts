@@ -48,6 +48,8 @@ describe("notes API", () => {
       const response = await request(app, "/health");
 
       expect(response.status).toBe(200);
+      expect(response.headers.get("content-type")).toContain("application/json");
+      expect(response.headers.get("x-cache")).toBeNull();
       expect(await response.json()).toEqual({ status: "ok" });
     });
 
