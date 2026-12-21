@@ -1,4 +1,5 @@
 import { TtlLruCache } from "@repo/shared-utils";
+import packageJson from "../package.json";
 import type { Note } from "./notes";
 import { validateNoteInput } from "./notes";
 import { NotesStore } from "./store";
@@ -167,6 +168,13 @@ export function createApp(options: CreateAppOptions = {}): NotesApp {
         return errorResponse(405, "Method not allowed", { Allow: "GET, HEAD, OPTIONS" });
       }
       return json(200, { status: "ok" });
+    }
+
+    if (pathname === "/version") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return errorResponse(405, "Method not allowed", { Allow: "GET, HEAD, OPTIONS" });
+      }
+      return json(200, { name: packageJson.name, version: packageJson.version });
     }
 
     if (pathname === "/api/notes") {

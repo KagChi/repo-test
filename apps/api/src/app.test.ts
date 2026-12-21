@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import packageJson from "../package.json";
 import { createApp, type NotesApp } from "./app";
 import type { Note } from "./notes";
 import { NotesStore } from "./store";
@@ -58,6 +59,18 @@ describe("notes API", () => {
       expect(response.headers.get("access-control-allow-origin")).toBe("*");
       expect(response.headers.get("access-control-allow-methods")).toContain("DELETE");
       expect(response.headers.get("access-control-expose-headers")).toContain("X-Cache");
+    });
+  });
+
+  describe("GET /version", () => {
+    test("returns the package name and version", async () => {
+      const response = await request(app, "/version");
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({
+        name: packageJson.name,
+        version: packageJson.version,
+      });
     });
   });
 
