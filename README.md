@@ -36,7 +36,7 @@ bun run lint         # run Biome lint rules only
 .
 ├── apps/                  # Deployable applications
 │   ├── api/               # SQLite-backed notes REST API (Bun.serve + TtlLruCache)
-│   └── web/               # Placeholder Bun app that consumes @repo/shared-utils
+│   └── web/               # Notes frontend (Bun.serve UI + /api proxy)
 ├── packages/              # Shared modules and internal configuration
 │   ├── config-biome/      # Shared Biome lint/format rules
 │   ├── config-typescript/ # Shared tsconfig bases
@@ -87,6 +87,39 @@ and `OPTIONS` handling are included for the future web frontend.
 `createApp()` from `apps/api/src/app.ts` returns a `{ fetch }` handler without opening
 a listener, so tests can drive the API in-process; `apps/api/src/server.ts` is the
 only entry point that calls `Bun.serve`.
+
+### `@repo/web`
+
+A notes frontend served by `Bun.serve`. It renders the notes list, a create form,
+per-note delete actions, and the API's `X-Cache` status (`HIT` / `MISS`). Browser
+requests go to same-origin `/api/*`, which the web server proxies to `API_BASE_URL`
+(preserving method, body, status, content type, and the `X-Cache` header).
+
+```bash
+# Terminal 1: start the API
+bun run --cwd apps/api start   # http://localhost:3001
+
+# Terminal 2: build the browser bundle and start the web app
+bun run --cwd apps/web build
+bun run --cwd apps/web start   # http://localhost:3000
+```
+
+For development with auto-reload:
+
+```bash
+bun run --cwd apps/web dev     # builds the client, then watches the server
+```
+
+| Variable       | Default                 | Purpose                                   |
+| -------------- | ----------------------- | ----------------------------------------- |
+| `PORT`         | `3000`                  | Web server port.                          |
+| `API_BASE_URL` | `http://localhost:3001` | Base URL that `/api/*` requests proxy to. |
+
+The browser entry point is `apps/web/src/client/main.ts`, compiled to
+`apps/web/dist/client/main.js` and served at `/app.js`; `index.html` and `styles.css`
+are served from `apps/web/src/client`. `createWebApp()` from `apps/web/src/server.ts`
+returns a `{ fetch }` handler without opening a listener, and accepts an injectable
+`fetch` so tests can exercise proxying without starting another server.
 
 ### `@repo/shared-utils`
 
