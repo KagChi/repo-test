@@ -166,6 +166,34 @@ describe("notes API", () => {
     });
   });
 
+  describe("GET /api/notes/count", () => {
+    test("returns the number of stored notes", async () => {
+      const empty = await request(app, "/api/notes/count");
+      expect(empty.status).toBe(200);
+      expect(await empty.json()).toEqual({ count: 0 });
+
+      const first = (await (await createNote(app, "First", "one")).json()) as NoteResponse;
+      await createNote(app, "Second", "two");
+
+      const afterCreate = await request(app, "/api/notes/count");
+      expect(afterCreate.status).toBe(200);
+      expect(await afterCreate.json()).toEqual({ count: 2 });
+
+      await request(app, `/api/notes/${first.data.id}`, { method: "DELETE" });
+
+      const afterDelete = await request(app, "/api/notes/count");
+      expect(afterDelete.status).toBe(200);
+      expect(await afterDelete.json()).toEqual({ count: 1 });
+    });
+
+    test("rejects unsupported methods", async () => {
+      const response = await request(app, "/api/notes/count", { method: "POST" });
+
+      expect(response.status).toBe(405);
+      expect(response.headers.get("allow")).toContain("GET");
+    });
+  });
+
   describe("GET /api/notes/:id", () => {
     test("returns 404 with a JSON error for unknown ids", async () => {
       const response = await request(app, "/api/notes/missing");

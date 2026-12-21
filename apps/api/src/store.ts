@@ -68,6 +68,12 @@ export class NotesStore {
     return rows.map(toNote);
   }
 
+  /** Returns the number of stored notes. */
+  count(): number {
+    const row = this.db.query<{ count: number }, []>("SELECT COUNT(*) AS count FROM notes").get();
+    return row?.count ?? 0;
+  }
+
   /** Returns a single note or `undefined` when it does not exist. */
   get(id: string): Note | undefined {
     const row = this.db

@@ -179,6 +179,13 @@ export function createApp(options: CreateAppOptions = {}): NotesApp {
       return errorResponse(405, "Method not allowed", { Allow: "GET, POST, OPTIONS" });
     }
 
+    if (pathname === "/api/notes/count") {
+      if (request.method !== "GET") {
+        return errorResponse(405, "Method not allowed", { Allow: "GET, OPTIONS" });
+      }
+      return json(200, { count: store.count() });
+    }
+
     if (pathname.startsWith("/api/notes/")) {
       let id: string;
       try {
