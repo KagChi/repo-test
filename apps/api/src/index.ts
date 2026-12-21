@@ -15,4 +15,10 @@ export {
   type NoteInputValidation,
   validateNoteInput,
 } from "./notes";
-export { DEFAULT_DB_PATH, NotesStore, resolveDbPath } from "./store";
+export {
+  DEFAULT_DB_PATH,
+  getNoteCacheKey,
+  getNotesListCacheKey,
+  NotesStore,
+  resolveDbPath,
+} from "./store";

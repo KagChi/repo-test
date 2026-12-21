@@ -1,16 +1,13 @@
 import { TtlLruCache } from "@repo/shared-utils";
 import type { Note } from "./notes";
 import { validateNoteInput } from "./notes";
-import { NotesStore } from "./store";
+import { getNoteCacheKey, getNotesListCacheKey, NotesStore } from "./store";
 
 /** Default TTL applied to cached note reads (`CACHE_TTL_MS`). */
 export const DEFAULT_CACHE_TTL_MS = 30_000;
 
 /** Maximum number of note list/detail entries kept in memory. */
 export const CACHE_CAPACITY = 512;
-
-const LIST_CACHE_KEY = "notes:list";
-const NOTE_CACHE_PREFIX = "notes:item:";
 
 const CORS_HEADERS: Readonly<Record<string, string>> = {
   "Access-Control-Allow-Origin": "*",
@@ -94,27 +91,25 @@ export function createApp(options: CreateAppOptions = {}): NotesApp {
     now: options.now,
   });
 
-  const noteCacheKey = (id: string) => `${NOTE_CACHE_PREFIX}${id}`;
-
   /** Drops the list entry and the detail entry for `id`. */
   function invalidate(id: string): void {
-    cache.delete(LIST_CACHE_KEY);
-    cache.delete(noteCacheKey(id));
+    cache.delete(getNotesListCacheKey());
+    cache.delete(getNoteCacheKey(id));
   }
 
   function handleList(): Response {
-    const cached = cache.get(LIST_CACHE_KEY);
+    const cached = cache.get(getNotesListCacheKey());
     if (cached !== undefined) {
       return json(200, { data: cached }, { "X-Cache": "HIT" });
     }
 
     const notes = store.list();
-    cache.set(LIST_CACHE_KEY, notes);
+    cache.set(getNotesListCacheKey(), notes);
     return json(200, { data: notes }, { "X-Cache": "MISS" });
   }
 
   function handleDetail(id: string): Response {
-    const key = noteCacheKey(id);
+    const key = getNoteCacheKey(id);
     const cached = cache.get(key);
     if (cached !== undefined) {
       return json(200, { data: cached }, { "X-Cache": "HIT" });
