@@ -166,6 +166,38 @@ describe("notes API", () => {
     });
   });
 
+  describe("GET /api/notes/stats", () => {
+    test("returns zero total and null latestId when there are no notes", async () => {
+      const response = await request(app, "/api/notes/stats");
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ total: 0, latestId: null });
+    });
+
+    test("returns the total and highest note id", async () => {
+      const first = (await (await createNote(app, "First", "one")).json()) as NoteResponse;
+      const second = (await (await createNote(app, "Second", "two")).json()) as NoteResponse;
+
+      const response = await request(app, "/api/notes/stats");
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({
+        total: 2,
+        latestId: [first.data.id, second.data.id].sort().at(-1),
+      });
+    });
+
+    test("reflects deletions", async () => {
+      const created = (await (await createNote(app, "Temp", "body")).json()) as NoteResponse;
+      await request(app, `/api/notes/${created.data.id}`, { method: "DELETE" });
+
+      const response = await request(app, "/api/notes/stats");
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ total: 0, latestId: null });
+    });
+  });
+
   describe("GET /api/notes/:id", () => {
     test("returns 404 with a JSON error for unknown ids", async () => {
       const response = await request(app, "/api/notes/missing");
