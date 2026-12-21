@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createApp, type NotesApp } from "./app";
@@ -163,6 +163,24 @@ describe("notes API", () => {
       const { data } = (await response.json()) as NotesResponse;
 
       expect(data.map((note) => note.title)).toEqual(["First", "Second"]);
+    });
+  });
+
+  describe("GET /api/notes/version", () => {
+    test("returns the API package version", async () => {
+      const response = await request(app, "/api/notes/version");
+
+      expect(response.status).toBe(200);
+      const packageJson = JSON.parse(
+        readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+      ) as { version: string };
+      expect(await response.json()).toEqual({ version: packageJson.version });
+    });
+
+    test("rejects unsupported methods", async () => {
+      const response = await request(app, "/api/notes/version", { method: "POST" });
+
+      expect(response.status).toBe(405);
     });
   });
 

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { TtlLruCache } from "@repo/shared-utils";
 import type { Note } from "./notes";
 import { validateNoteInput } from "./notes";
@@ -47,6 +48,18 @@ export interface CreateAppOptions {
   /** Clock injected into the cache; defaults to `Date.now`. */
   now?: () => number;
 }
+
+/** Reads the API package version from `apps/api/package.json`. */
+export function resolveAppVersion(): string {
+  const raw = readFileSync(new URL("../package.json", import.meta.url), "utf8");
+  const parsed = JSON.parse(raw) as { version?: unknown };
+  if (typeof parsed.version !== "string") {
+    throw new Error("apps/api/package.json is missing a version string");
+  }
+  return parsed.version;
+}
+
+const APP_VERSION = resolveAppVersion();
 
 /** Resolves the cache TTL from `CACHE_TTL_MS`, falling back to the default. */
 export function resolveCacheTtlMs(env: Record<string, string | undefined> = process.env): number {
@@ -177,6 +190,13 @@ export function createApp(options: CreateAppOptions = {}): NotesApp {
         return handleCreate(request);
       }
       return errorResponse(405, "Method not allowed", { Allow: "GET, POST, OPTIONS" });
+    }
+
+    if (pathname === "/api/notes/version") {
+      if (request.method !== "GET") {
+        return errorResponse(405, "Method not allowed", { Allow: "GET, OPTIONS" });
+      }
+      return json(200, { version: APP_VERSION });
     }
 
     if (pathname.startsWith("/api/notes/")) {
